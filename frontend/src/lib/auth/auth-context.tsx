@@ -6,8 +6,8 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
   useRef,
+  useState,
   type ReactNode,
 } from 'react';
 import { authApi } from '@/lib/api/endpoints';
@@ -17,9 +17,17 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  requestRegisterOtp: (email: string, password: string, fullName: string) => Promise<void>;
+  requestRegisterOtp: (
+    email: string,
+    password: string,
+    fullName: string,
+  ) => Promise<void>;
   verifyRegisterOtp: (email: string, otp: string) => Promise<User>;
-  resetPassword: (email: string, otp: string, newPassword: string) => Promise<User>;
+  resetPassword: (
+    email: string,
+    otp: string,
+    newPassword: string,
+  ) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => void;
 }
@@ -27,43 +35,22 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
- * Provider toàn cục. Auth qua HttpOnly cookie (access_token): frontend không lưu
- * token — mỗi lần mount lấy profile từ GET /auth/me theo cookie; login/register
- * do server set cookie, logout do server clear cookie.
+ * Provider toàn cục cho Auth (HttpOnly cookies `access_token` + `refresh_token`):
+ * - Hỗ trợ Silent Refresh tự động ở `apiFetch`.
+ * - Xử lý sự kiện `hanzi:session-kicked` khi tài khoản đăng nhập ở thiết bị khác:
+ *   xóa state local, dọn cookie trình duyệt cũ và điều hướng sang `/login?reason=...`.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-
-  const clearAuthTimer = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  }, []);
-
-  const setupAuthTimer = useCallback((exp: number) => {
-    clearAuthTimer();
-    const timeout = (exp * 1000) - Date.now();
-    if (timeout <= 0) {
-      window.dispatchEvent(new Event('hanzi:unauthorized'));
-    } else {
-      timerRef.current = setTimeout(() => {
-        window.dispatchEvent(new Event('hanzi:unauthorized'));
-      }, timeout);
-    }
-  }, [clearAuthTimer]);
+  const kickNavigatingRef = useRef(false);
 
   const handleAuthSuccess = useCallback((res: AuthResponse) => {
+    kickNavigatingRef.current = false;
     setUser(res.user);
-    if (res.exp) {
-      setupAuthTimer(res.exp);
-    }
-  }, [setupAuthTimer]);
+  }, []);
 
-  // Lấy profile hiện tại theo cookie; 401/không có cookie → chưa đăng nhập.
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -83,23 +70,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [tick, handleAuthSuccess]);
 
-  // Token hết hạn giữa phiên (401 từ apiFetch hoặc từ timeout): xoá user để guard chuyển về /login.
   useEffect(() => {
     const onUnauthorized = () => {
-      setUser(null);
-      clearAuthTimer();
-      // Bắn api logout để clear cookie phía server luôn cho an toàn.
-      authApi.logout().catch(() => {});
+      setUser((prev) => {
+        if (prev) {
+          authApi.logout().catch(() => {});
+        }
+        return null;
+      });
     };
-    window.addEventListener('hanzi:unauthorized', onUnauthorized);
-    return () => window.removeEventListener('hanzi:unauthorized', onUnauthorized);
-  }, [clearAuthTimer]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await authApi.login({ email, password });
-    handleAuthSuccess(res);
-    return res.user;
-  }, [handleAuthSuccess]);
+    const onSessionKicked = (event: Event) => {
+      if (kickNavigatingRef.current) return;
+      kickNavigatingRef.current = true;
+      setUser(null);
+
+      const detail = (event as CustomEvent<{ code?: string }>).detail;
+      const reason =
+        detail?.code === 'TOKEN_REUSE_DETECTED'
+          ? 'token_reuse'
+          : 'session_replaced';
+
+      // Xóa cookie HttpOnly trên trình duyệt này (server sẽ KHÔNG xóa sid của thiết bị mới)
+      authApi
+        .logout()
+        .catch(() => {})
+        .finally(() => {
+          if (
+            typeof window !== 'undefined' &&
+            !window.location.pathname.includes('/login')
+          ) {
+            window.location.assign(`/login?reason=${reason}`);
+          }
+        });
+    };
+
+    window.addEventListener('hanzi:unauthorized', onUnauthorized);
+    window.addEventListener('hanzi:session-kicked', onSessionKicked);
+    return () => {
+      window.removeEventListener('hanzi:unauthorized', onUnauthorized);
+      window.removeEventListener('hanzi:session-kicked', onSessionKicked);
+    };
+  }, []);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const res = await authApi.login({ email, password });
+      handleAuthSuccess(res);
+      return res.user;
+    },
+    [handleAuthSuccess],
+  );
 
   const requestRegisterOtp = useCallback(
     async (email: string, password: string, fullName: string) => {
@@ -127,17 +148,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    clearAuthTimer();
-    // HttpOnly cookie — client không tự xoá được, phải nhờ server clear.
     await authApi.logout().catch(() => undefined);
     setUser(null);
-  }, [clearAuthTimer]);
+  }, []);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
   const value = useMemo(
-    () => ({ user, loading, login, requestRegisterOtp, verifyRegisterOtp, resetPassword, logout, refresh }),
-    [user, loading, login, requestRegisterOtp, verifyRegisterOtp, resetPassword, logout, refresh],
+    () => ({
+      user,
+      loading,
+      login,
+      requestRegisterOtp,
+      verifyRegisterOtp,
+      resetPassword,
+      logout,
+      refresh,
+    }),
+    [
+      user,
+      loading,
+      login,
+      requestRegisterOtp,
+      verifyRegisterOtp,
+      resetPassword,
+      logout,
+      refresh,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

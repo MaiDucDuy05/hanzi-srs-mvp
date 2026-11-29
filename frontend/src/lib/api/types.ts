@@ -463,6 +463,101 @@ export interface VipUpgradeRequest {
   updatedAt: string;
 }
 
+// ── SePay Online Payment Gateway ──
+export type VipPackagePlan = '1_MONTH' | '6_MONTHS' | '1_YEAR';
+export type PaymentOrderStatus =
+  | 'PENDING'
+  | 'PAID'
+  | 'UNDERPAID'
+  | 'EXPIRED'
+  | 'CANCELLED'
+  | 'REFUNDED';
+export type TransactionReconcileStatus =
+  | 'MATCHED'
+  | 'UNMATCHED'
+  | 'UNDERPAID'
+  | 'OVERPAID'
+  | 'IGNORED'
+  | 'MANUAL_MATCHED';
+
+export interface VipPlanOption {
+  plan: VipPackagePlan;
+  months: number;
+  price: number;
+  currency: string;
+  monthlyEquivalent: number;
+  savePercent: number;
+  popular: boolean;
+}
+
+export interface PlansOverviewResponse {
+  plans: VipPlanOption[];
+  isGatewayConfigured: boolean;
+  orderTtlMinutes: number;
+}
+
+export interface PaymentOrderMeta {
+  qrUrl?: string;
+  bankCode?: string;
+  accountNumber?: string;
+  accountName?: string;
+  transferContent?: string;
+}
+
+export interface PaymentOrder {
+  id: string;
+  orderCode: string;
+  userId: string;
+  userEmail?: string | null;
+  userName?: string | null;
+  plan: VipPackagePlan;
+  amount: number;
+  paidAmount: number;
+  currency: string;
+  provider: string;
+  status: PaymentOrderStatus;
+  paymentMeta: PaymentOrderMeta | null;
+  subscriptionId: string | null;
+  expiresAt: string;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaymentOrderStatusResponse {
+  id: string;
+  orderCode: string;
+  plan: VipPackagePlan;
+  amount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  currency: string;
+  status: PaymentOrderStatus;
+  expiresAt: string;
+  paidAt: string | null;
+  paymentMeta: PaymentOrderMeta | null;
+  vipExpiresAt: string | null;
+}
+
+export interface PaymentTransaction {
+  id: string;
+  provider: string;
+  providerTxId: string;
+  referenceCode: string | null;
+  orderId: string | null;
+  order?: PaymentOrder | null;
+  orderCodeExtracted: string | null;
+  gatewayBank: string | null;
+  accountNumber: string | null;
+  transferType: string;
+  transferAmount: number;
+  content: string | null;
+  transactionDate: string | null;
+  reconcileStatus: TransactionReconcileStatus;
+  processedAt: string;
+  createdAt: string;
+}
+
 export interface AiJob {
   id: string;
   userId: string;

@@ -12,6 +12,8 @@ export interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  hideCloseButton?: boolean;
+  noPadding?: boolean;
   className?: string;
 }
 
@@ -22,6 +24,8 @@ export function Modal({
   children,
   footer,
   wide,
+  hideCloseButton,
+  noPadding,
   className,
 }: ModalProps) {
   const t = useTranslations('Ui');
@@ -80,7 +84,7 @@ export function Modal({
               </svg>
             </button>
           </div>
-        ) : (
+        ) : !hideCloseButton ? (
           <button
             onClick={onClose}
             aria-label={t('modalCloseAria')}
@@ -91,9 +95,9 @@ export function Modal({
               <path d="m6 6 12 12" />
             </svg>
           </button>
-        )}
+        ) : null}
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className={cn('flex-1 overflow-y-auto', !noPadding && 'px-6 py-5')}>
           {children}
         </div>
 

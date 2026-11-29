@@ -56,4 +56,16 @@ export class User extends BaseEntity {
   /** EXP khả dụng hiện tại (total - đã redeem). Cache O(1) balance. */
   @Column({ name: 'current_exp', type: 'int', default: 0 })
   currentExp: number;
+
+  /** Phiên đăng nhập duy nhất đang hợp lệ (Single-Device Session). */
+  @Column({ name: 'active_session_id', type: 'varchar', length: 64, nullable: true, select: false })
+  activeSessionId: string | null;
+
+  /** JTI của refresh token hiện hành dùng để chống replay/reuse. */
+  @Column({ name: 'active_refresh_jti', type: 'varchar', length: 64, nullable: true, select: false })
+  activeRefreshJti: string | null;
+
+  /** Thời điểm hết hạn phiên đăng nhập hiện hành. */
+  @Column({ name: 'session_expires_at', type: 'timestamptz', nullable: true, select: false })
+  sessionExpiresAt: Date | null;
 }

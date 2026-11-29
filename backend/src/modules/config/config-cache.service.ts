@@ -7,6 +7,8 @@ import { SystemConfig, ConfigValueType } from './entities/system-config.entity';
 export class ConfigCacheService implements OnModuleInit {
   private readonly logger = new Logger(ConfigCacheService.name);
   private cache = new Map<string, any>();
+  private lastLoadedAt = 0;
+  private readonly CACHE_TTL_MS = 5000;
 
   constructor(
     @InjectRepository(SystemConfig)
@@ -27,6 +29,7 @@ export class ConfigCacheService implements OnModuleInit {
     for (const config of configs) {
       this.cache.set(config.key, this.parseValue(config.value, config.valueType));
     }
+    this.lastLoadedAt = Date.now();
     this.logger.log(`Loaded ${this.cache.size} configurations into cache.`);
   }
 
@@ -40,9 +43,16 @@ export class ConfigCacheService implements OnModuleInit {
 
   /**
    * Gets a configuration value from cache.
-   * If not present, it fetches from DB, updates cache, and returns it.
+   * Tự động làm mới mỗi 5 giây để đồng bộ giữa các PM2 cluster worker.
    */
   async get(key: string, defaultValue?: any): Promise<any> {
+    if (
+      this.lastLoadedAt > 0 &&
+      Date.now() - this.lastLoadedAt > this.CACHE_TTL_MS
+    ) {
+      await this.refreshCache();
+    }
+
     if (this.cache.has(key)) {
       return this.cache.get(key);
     }

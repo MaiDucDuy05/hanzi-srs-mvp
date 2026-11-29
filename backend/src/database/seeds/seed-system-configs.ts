@@ -80,11 +80,53 @@ const CONFIGS: Partial<SystemConfig>[] = [
     description: 'Giá gói VIP 1 tháng (VND)',
   },
   {
+    key: 'VIP_PRICE_SIX_MONTHS',
+    value: '499000',
+    valueType: ConfigValueType.INT,
+    group: ConfigGroup.COMMERCE,
+    description: 'Giá gói VIP 6 tháng (VND)',
+  },
+  {
     key: 'VIP_PRICE_YEARLY',
     value: '990000',
     valueType: ConfigValueType.INT,
     group: ConfigGroup.COMMERCE,
     description: 'Giá gói VIP 1 năm (VND)',
+  },
+  {
+    key: 'PAYMENT_ORDER_TTL_MINUTES',
+    value: '15',
+    valueType: ConfigValueType.INT,
+    group: ConfigGroup.COMMERCE,
+    description: 'Thời gian hiệu lực mã QR đơn thanh toán (phút)',
+  },
+  {
+    key: 'SEPAY_BANK_CODE',
+    value: 'MB',
+    valueType: ConfigValueType.STRING,
+    group: ConfigGroup.COMMERCE,
+    description: 'Mã ngân hàng nhận tiền SePay/VietQR (VD: MB, VCB, ACB, TCB)',
+  },
+  {
+    key: 'SEPAY_ACCOUNT_NUMBER',
+    value: '0000000000',
+    valueType: ConfigValueType.STRING,
+    group: ConfigGroup.COMMERCE,
+    description: 'Số tài khoản ngân hàng liên kết SePay',
+  },
+  {
+    key: 'SEPAY_ACCOUNT_NAME',
+    value: 'MAM TRE HOA NGU',
+    valueType: ConfigValueType.STRING,
+    group: ConfigGroup.COMMERCE,
+    description: 'Tên chủ tài khoản ngân hàng hiển thị cho học viên',
+  },
+  {
+    key: 'SEPAY_ORDER_PREFIX',
+    value: 'MTVIP',
+    valueType: ConfigValueType.STRING,
+    group: ConfigGroup.COMMERCE,
+    description: 'Tiền tố nội dung chuyển khoản tự động nhận diện đơn',
   },
 
   // --- FEATURES ---

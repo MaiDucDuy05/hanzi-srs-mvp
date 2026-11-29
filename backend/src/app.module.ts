@@ -15,6 +15,7 @@ import { CoursesModule } from './modules/courses/courses.module';
 import { PracticeModule } from './modules/practice/practice.module';
 import { TestModule } from './modules/test/test.module';
 import { SubscriptionModule } from './modules/subscription/subscription.module';
+import { PaymentModule } from './modules/payment/payment.module';
 import { ResourcesModule } from './modules/resources/resources.module';
 import { AudioModule } from './modules/audio/audio.module';
 import { AdminModule } from './modules/admin/admin.module';
@@ -59,6 +60,7 @@ import { YctCurriculumModule } from './modules/yct-curriculum/yct-curriculum.mod
     PracticeModule,
     TestModule,
     SubscriptionModule,
+    PaymentModule,
     ResourcesModule,
     AudioModule,
     AdminModule,

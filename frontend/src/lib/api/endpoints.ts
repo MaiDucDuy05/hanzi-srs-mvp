@@ -4,6 +4,7 @@ export * from './endpoints/practice';
 export * from './endpoints/srs';
 export * from './endpoints/test';
 export * from './endpoints/subscription';
+export * from './endpoints/payment';
 export * from './endpoints/resource';
 export * from './endpoints/courses';
 export * from './endpoints/speaking';

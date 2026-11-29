@@ -26,6 +26,7 @@ services:
     image: redis:7-alpine
     container_name: hanzi-redis
     restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
     deploy:
       resources:
         limits:
@@ -33,6 +34,8 @@ services:
           memory: 256M
     ports:
       - "6379:6379"
+    volumes:
+      - hanzi_redisdata:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -64,3 +67,4 @@ services:
 
 volumes:
   hanzi_pgdata:
+  hanzi_redisdata:

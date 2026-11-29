@@ -4,6 +4,14 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'qr.sepay.vn',
+      },
+    ],
+  },
   // Import .svg as React components (@svgr/webpack) — used by src/assets/svg/*.
   // Static SVGs under /public/assets are served as plain <img> URLs (no loader needed).
   // Docs: node_modules/next/dist/docs/.../turbopack.md

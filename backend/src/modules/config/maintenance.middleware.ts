@@ -11,8 +11,17 @@ export class MaintenanceMiddleware implements NestMiddleware {
   async use(req: Request, res: Response, next: NextFunction) {
     const maintenanceMode = await this.configCache.get('maintenance_mode');
     
+    // Always allow payment gateway webhooks (SePay) even during maintenance
+    const isPaymentWebhook =
+      req.path.includes('/payments/sepay/webhook') ||
+      req.path.includes('/payments/sepay/ipn');
+
     // Only block API routes
-    if (maintenanceMode === true && req.path.startsWith('/api')) {
+    if (
+      (maintenanceMode === true || await this.configCache.get('MAINTENANCE_MODE') === true) &&
+      req.path.startsWith('/api') &&
+      !isPaymentWebhook
+    ) {
       // Decode JWT token to check if user is Admin
       const authHeader = req.headers.authorization;
       const token = authHeader && authHeader.startsWith('Bearer ') 

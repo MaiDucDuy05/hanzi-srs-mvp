@@ -32,8 +32,15 @@ export class VipUpgradeController {
   
   @Post() 
   @HttpCode(HttpStatus.CREATED) 
-  async create(@Body() dto: DTO.CreateVipUpgradeRequestDto) { 
-    return ok(await this.svc.create(dto), 'VIP upgrade request created'); 
+  async create(
+    @Body() dto: DTO.CreateVipUpgradeRequestDto,
+    @CurrentUser() user: { sub: string; role: Role },
+  ) { 
+    const targetUserId = user.role === Role.ADMIN && dto.userId ? dto.userId : user.sub;
+    return ok(
+      await this.svc.create({ ...dto, userId: targetUserId }),
+      'VIP upgrade request created',
+    ); 
   }
   
   @Patch(':id') 
