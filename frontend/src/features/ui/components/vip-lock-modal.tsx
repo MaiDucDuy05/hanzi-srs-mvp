@@ -76,7 +76,7 @@ export function VipLockModal({
         {/* Action Buttons */}
         <div className="space-y-3">
           <Link
-            href="/upgrade-vip"
+            href="/dashboard/upgrade-vip"
             onClick={onClose}
             className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-sm shadow-md shadow-amber-500/25 flex items-center justify-center gap-2 transition-all active:scale-95"
           >

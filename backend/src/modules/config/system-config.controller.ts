@@ -1,4 +1,4 @@
-import { Controller, Get, Put, Body, UseGuards, Req, Param } from '@nestjs/common';
+import { Controller, Get, Put, Body, UseGuards, Req, Param, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -37,47 +37,20 @@ export class SystemConfigController {
     return { data: grouped, message: 'Lấy cấu hình thành công' };
   }
 
-  @Put(':key')
-  async updateConfig(
-    @Param('key') key: string,
-    @Body('value') value: string,
-    @Req() req: any
-  ) {
-    const adminId = req.user.id;
-    const ipAddress = req.ip || req.connection?.remoteAddress || 'unknown';
-    
-    const config = await this.configRepo.findOne({ where: { key } });
-    if (!config) {
-      return { message: 'Không tìm thấy cấu hình', data: null, statusCode: 404 };
-    }
-
-    if (config.value !== value) {
-      const oldValue = config.value;
-      config.value = value;
-      config.updatedBy = adminId;
-      await this.configRepo.save(config);
-
-      await this.configCache.invalidate();
-
-      await this.auditLogService.logAction(adminId, 'UPDATE_SYSTEM_CONFIGS', 'SystemConfig', key, ipAddress, {
-        reason: 'Cập nhật cấu hình hệ thống',
-        newValue: { key, oldValue, newValue: value }
-      });
-    }
-
-    return { data: config, message: 'Cập nhật cấu hình thành công' };
-  }
-
+  /** Phải khai báo @Put('bulk') TRƯỚC @Put(':key') để 'bulk' không bị nuốt làm :key. */
   @Put('bulk')
   async updateBulkConfigs(
     @Body() updates: { key: string; value: string }[],
     @Req() req: any
   ) {
-    const adminId = req.user.id;
+    const adminId = req.user?.sub || req.user?.id;
     const ipAddress = req.ip || req.connection?.remoteAddress || 'unknown';
     
-    // Fetch all existing configs to map their original values for audit logging
     const keys = updates.map(u => u.key);
+    if (keys.length === 0) {
+      return { message: 'Không có cấu hình nào cần cập nhật' };
+    }
+
     const existingConfigs = await this.configRepo.createQueryBuilder('config')
       .where('config.key IN (:...keys)', { keys })
       .getMany();
@@ -102,10 +75,8 @@ export class SystemConfigController {
     }
 
     if (changesForLog.length > 0) {
-      // Invalidate cache
       await this.configCache.invalidate();
 
-      // Log the bulk update action
       await this.auditLogService.logAction(adminId, 'UPDATE_SYSTEM_CONFIGS', 'SystemConfig', 'bulk', ipAddress, {
         reason: 'Cập nhật cấu hình hệ thống',
         newValue: { changes: changesForLog }
@@ -113,5 +84,36 @@ export class SystemConfigController {
     }
 
     return { message: 'Cập nhật cấu hình thành công' };
+  }
+
+  @Put(':key')
+  async updateConfig(
+    @Param('key') key: string,
+    @Body('value') value: string,
+    @Req() req: any
+  ) {
+    const adminId = req.user?.sub || req.user?.id;
+    const ipAddress = req.ip || req.connection?.remoteAddress || 'unknown';
+    
+    const config = await this.configRepo.findOne({ where: { key } });
+    if (!config) {
+      throw new NotFoundException('Không tìm thấy cấu hình');
+    }
+
+    if (config.value !== value) {
+      const oldValue = config.value;
+      config.value = value;
+      config.updatedBy = adminId;
+      await this.configRepo.save(config);
+
+      await this.configCache.invalidate();
+
+      await this.auditLogService.logAction(adminId, 'UPDATE_SYSTEM_CONFIGS', 'SystemConfig', key, ipAddress, {
+        reason: 'Cập nhật cấu hình hệ thống',
+        newValue: { key, oldValue, newValue: value }
+      });
+    }
+
+    return { data: config, message: 'Cập nhật cấu hình thành công' };
   }
 }

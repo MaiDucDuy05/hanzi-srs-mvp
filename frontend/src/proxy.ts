@@ -5,6 +5,7 @@ import { routing } from './i18n/routing';
 const intlMiddleware = createIntlMiddleware(routing);
 
 export const ACCESS_TOKEN_COOKIE = 'access_token';
+export const REFRESH_TOKEN_COOKIE = 'refresh_token';
 
 const AUTH_REQUIRED = [
   '/dashboard',
@@ -69,12 +70,29 @@ function matches(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+function isPayloadUnexpired(payload: JwtPayload | null): payload is JwtPayload {
+  return (
+    !!payload &&
+    (typeof payload.exp !== 'number' || payload.exp * 1000 > Date.now())
+  );
+}
+
 export function proxy(req: NextRequest) {
-  const token = req.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
-  const payload = token ? decodeJwtPayload(token) : null;
-  const authed =
-    !!payload && (typeof payload.exp !== 'number' || payload.exp * 1000 > Date.now());
-  const role = payload?.role ?? null;
+  const accessToken = req.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
+  const refreshToken = req.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+
+  const accessPayload = accessToken ? decodeJwtPayload(accessToken) : null;
+  const refreshPayload = refreshToken ? decodeJwtPayload(refreshToken) : null;
+
+  // Chấp nhận phiên nếu access_token còn hạn HOẶC refresh_token còn hạn (client sẽ tự silent-refresh)
+  const activePayload = isPayloadUnexpired(accessPayload)
+    ? accessPayload
+    : isPayloadUnexpired(refreshPayload)
+      ? refreshPayload
+      : null;
+
+  const authed = !!activePayload;
+  const role = activePayload?.role ?? null;
   
   let { pathname } = req.nextUrl;
   

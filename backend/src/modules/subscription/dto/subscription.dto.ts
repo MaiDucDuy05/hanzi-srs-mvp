@@ -49,9 +49,9 @@ export class CheckPracticeLimitDto {
 }
 
 export class CreateVipUpgradeRequestDto {
-  @IsUUID() userId: string;
+  @IsOptional() @IsUUID() userId?: string;
   @IsEnum(VipPackagePlan) plan: VipPackagePlan;
-  @IsInt() @Min(0) amount: number;
+  @IsOptional() @IsInt() @Min(0) amount?: number;
   @IsOptional() @IsString() transferNote?: string | null;
   @IsOptional() @IsString() note?: string | null;
 }

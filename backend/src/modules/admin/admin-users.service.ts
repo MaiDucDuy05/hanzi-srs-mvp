@@ -224,6 +224,9 @@ export class AdminUsersService {
     user.banReason = reason;
     user.bannedAt = new Date();
     user.bannedBy = adminId;
+    user.activeSessionId = null;
+    user.activeRefreshJti = null;
+    user.sessionExpiresAt = null;
     await this.userRepo.save(user);
 
     // Đã gỡ Redis: Việc ban dựa hoàn toàn vào DB thông qua JWT Strategy

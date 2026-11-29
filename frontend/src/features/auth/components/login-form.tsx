@@ -5,7 +5,14 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/lib/auth/auth-context';
-import { Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import {
+  Mail,
+  Lock,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  AlertTriangle,
+} from 'lucide-react';
 
 function isValidRedirect(url: string | undefined): boolean {
   if (!url) return false;
@@ -17,7 +24,13 @@ function isValidRedirect(url: string | undefined): boolean {
   );
 }
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({
+  next,
+  reason,
+}: {
+  next?: string;
+  reason?: string;
+}) {
   const { login } = useAuth();
   const router = useRouter();
   const t = useTranslations('Auth.login');
@@ -26,6 +39,13 @@ export function LoginForm({ next }: { next?: string }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const sessionNotice =
+    reason === 'token_reuse'
+      ? t('tokenReuseNotice')
+      : reason === 'session_replaced'
+        ? t('sessionReplacedNotice')
+        : null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,7 +61,8 @@ export function LoginForm({ next }: { next?: string }) {
             : isValidRedirect(next)
               ? (next as string)
               : '/dashboard';
-      router.replace(target);
+      // Dùng full navigation sau login để tránh Next.js Router Cache bật ngược về /login?next=...
+      window.location.assign(target);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('loginFailed'));
     } finally {
@@ -51,8 +72,17 @@ export function LoginForm({ next }: { next?: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {sessionNotice && !error && (
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3.5 text-sm text-amber-900">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+          <p className="font-medium leading-relaxed">{sessionNotice}</p>
+        </div>
+      )}
+
       <div>
-        <label className="block text-sm font-serif font-bold text-[#1a472a] mb-1.5">{t('emailLabel')}</label>
+        <label className="block text-sm font-serif font-bold text-[#1a472a] mb-1.5">
+          {t('emailLabel')}
+        </label>
         <div className="relative">
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
             <Mail className="h-5 w-5 text-gray-500" />
@@ -71,8 +101,13 @@ export function LoginForm({ next }: { next?: string }) {
 
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <label className="block text-sm font-serif font-bold text-[#1a472a]">{t('passwordLabel')}</label>
-          <Link href="/forgot-password" className="text-xs font-bold text-[#306844] hover:text-[#1a472a] hover:underline">
+          <label className="block text-sm font-serif font-bold text-[#1a472a]">
+            {t('passwordLabel')}
+          </label>
+          <Link
+            href="/forgot-password"
+            className="text-xs font-bold text-[#306844] hover:text-[#1a472a] hover:underline"
+          >
             {t('forgotPassword')}
           </Link>
         </div>
@@ -81,7 +116,7 @@ export function LoginForm({ next }: { next?: string }) {
             <Lock className="h-5 w-5 text-gray-500" />
           </div>
           <input
-            type={showPassword ? "text" : "password"}
+            type={showPassword ? 'text' : 'password'}
             required
             autoComplete="current-password"
             value={password}
@@ -94,7 +129,11 @@ export function LoginForm({ next }: { next?: string }) {
             onClick={() => setShowPassword(!showPassword)}
             className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-500 hover:text-gray-700 focus:outline-none"
           >
-            {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            {showPassword ? (
+              <EyeOff className="h-5 w-5" />
+            ) : (
+              <Eye className="h-5 w-5" />
+            )}
           </button>
         </div>
       </div>
@@ -116,7 +155,10 @@ export function LoginForm({ next }: { next?: string }) {
 
       <p className="mt-6 text-center text-sm font-medium text-[#1a472a]">
         {t('noAccountPrompt')}{' '}
-        <Link href="/register" className="font-bold underline decoration-2 underline-offset-2 hover:text-[#12361e]">
+        <Link
+          href="/register"
+          className="font-bold underline decoration-2 underline-offset-2 hover:text-[#12361e]"
+        >
           {t('createAccount')}
         </Link>
       </p>

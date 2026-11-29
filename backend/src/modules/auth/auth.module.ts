@@ -17,6 +17,8 @@ import { UserController } from './user.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
+import { RedisSessionStore } from './services/redis-session.store';
+import { SessionService } from './services/session.service';
 
 import { MailModule } from '../mail/mail.module';
 import { CacheModule } from '@nestjs/cache-manager';
@@ -49,7 +51,22 @@ import { CacheModule } from '@nestjs/cache-manager';
     }),
   ],
   controllers: [AuthController, UserController],
-  providers: [AuthService, UserService, JwtStrategy, JwtAuthGuard, RolesGuard],
-  exports: [JwtAuthGuard, RolesGuard, AuthService, UserService, TypeOrmModule],
+  providers: [
+    AuthService,
+    UserService,
+    RedisSessionStore,
+    SessionService,
+    JwtStrategy,
+    JwtAuthGuard,
+    RolesGuard,
+  ],
+  exports: [
+    JwtAuthGuard,
+    RolesGuard,
+    AuthService,
+    UserService,
+    SessionService,
+    TypeOrmModule,
+  ],
 })
 export class AuthModule { }

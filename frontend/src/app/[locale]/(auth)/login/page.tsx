@@ -17,8 +17,9 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { next } = await searchParams;
+  const { next, reason } = await searchParams;
   const safeNext = typeof next === 'string' ? next : undefined;
+  const safeReason = typeof reason === 'string' ? reason : undefined;
   const t = await getTranslations('Auth.login');
 
   return (
@@ -61,7 +62,7 @@ export default async function LoginPage({
             {t('subheading')}
           </p>
 
-          <LoginForm next={safeNext} />
+          <LoginForm next={safeNext} reason={safeReason} />
         </div>
       </div>
     </>

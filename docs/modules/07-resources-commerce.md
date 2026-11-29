@@ -16,16 +16,16 @@ Hỗ trợ lưu trữ tài liệu tham khảo (Slide, Đề thi PDF) và luồng
 * Tài liệu `VIP`: Nút Download bị khóa với Free User, click vào sẽ popup bảng giá VIP.
 * Tính năng bảo mật (Chống chia sẻ link): Khi VIP user click tải, backend trả về một URL tải xuống tạm thời từ AWS S3 (Presigned URL) có hạn sử dụng 15 phút.
 
-### **FR-26: Đăng ký nâng cấp VIP**
+### **FR-26: Đăng ký nâng cấp VIP (Tích hợp Cổng thanh toán SePay VietQR)**
 **Nghiệp vụ chi tiết:**
-* Thanh toán thủ công qua chuyển khoản ngân hàng (VietQR).
-* Thông tin chuyển khoản phải chứa `User_ID` hoặc Số điện thoại để dễ đối soát.
+* Thanh toán tự động qua chuyển khoản ngân hàng quét mã **VietQR động SePay** (`https://qr.sepay.vn/img`) kết hợp **SePay Webhook** (`POST /api/v1/payments/sepay/webhook` xác thực bằng `Authorization: Apikey <SEPAY_WEBHOOK_API_KEY>`).
+* Vẫn duy trì luồng đối soát thủ công cho Admin khi học viên ghi sai nội dung chuyển khoản hoặc chuyển thiếu tiền.
 
 **Tiêu chí nghiệm thu (AC):**
-* Giao diện Pricing hiển thị các gói (1 tháng, 6 tháng, 1 năm).
-* Khi user chọn gói và xác nhận, render mã VietQR (có sẵn số tiền và nội dung CK).
-* User nhấn "Tôi đã thanh toán", trạng thái đổi thành `Pending_VIP` -> Chờ Admin duyệt.
-* Có email tự động thông báo kết quả duyệt (qua Brevo/SendGrid).
+* Giao diện Pricing hiển thị các gói (`1_MONTH`, `6_MONTHS`, `1_YEAR`) lấy giá động từ `system_configs` (`COMMERCE`).
+* Khi học viên chọn gói, hệ thống tạo `payment_orders` (`MTVIPxxxxxxxx`, TTL 15 phút) và render mã VietQR kèm nút sao chép nhanh thông tin CK.
+* SePay gửi webhook `transferType = in`: hệ thống chống trùng lặp qua `payment_transactions(provider, provider_tx_id)`, khóa dòng đơn hàng (`SELECT ... FOR UPDATE`), kích hoạt/cộng dồn `subscriptions` (`plan = VIP, scope = []`) và gửi email tự động qua `MailService`.
+* Frontend tự động polling mỗi 3 giây trên modal QR và gọi `auth.refresh()` mở khóa VIP ngay khi nhận tiền.
 
 ### **FR-25: Liên hệ tư vấn học**
 **Tiêu chí nghiệm thu (AC):**

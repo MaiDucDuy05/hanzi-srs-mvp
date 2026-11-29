@@ -2,6 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { DataSource } from 'typeorm';
+import {
+  buildVipActivatedHtml,
+  buildVipExpiredHtml,
+  buildVipExpiringReminderHtml,
+  buildVipRejectedHtml,
+  buildVipUnderpaidHtml,
+} from './vip-mail-templates';
 
 @Injectable()
 export class MailService {
@@ -151,5 +158,82 @@ export class MailService {
       this.logSilentError('External API - Email Service', msg).catch(() => {});
       this.logger.log(`[DEV MODE] Phản hồi liên hệ cho ${to}: ${replyMessage}`);
     }
+  }
+
+  private async sendSafeMail(to: string, subject: string, html: string) {
+    try {
+      await this.transporter.sendMail({
+        from: this.getFromAddress('Mầm Tre Hoa Ngữ'),
+        to,
+        subject,
+        html,
+      });
+      this.logger.log(`Gửi email "${subject}" thành công đến ${to}`);
+    } catch (error: any) {
+      this.logger.error(`Lỗi khi gửi email "${subject}" đến ${to}`, error);
+      const msg = error?.message?.substring(0, 1000) || 'Unknown SMTP error';
+      this.logSilentError('External API - Email Service', msg).catch(() => {});
+    }
+  }
+
+  async sendVipActivatedEmail(params: {
+    to: string;
+    fullName: string;
+    planLabel: string;
+    amount?: number;
+    expiresAt: Date;
+    orderCode?: string;
+  }) {
+    await this.sendSafeMail(
+      params.to,
+      'Mầm Tre Hoa Ngữ - Kích hoạt gói VIP thành công',
+      buildVipActivatedHtml(params),
+    );
+  }
+
+  async sendVipUnderpaidEmail(params: {
+    to: string;
+    fullName: string;
+    orderCode: string;
+    paidAmount: number;
+    remainingAmount: number;
+  }) {
+    await this.sendSafeMail(
+      params.to,
+      `Mầm Tre Hoa Ngữ - Đơn hàng ${params.orderCode} chưa đủ số tiền`,
+      buildVipUnderpaidHtml(params),
+    );
+  }
+
+  async sendVipRejectedEmail(params: {
+    to: string;
+    fullName: string;
+    reason: string;
+  }) {
+    await this.sendSafeMail(
+      params.to,
+      'Mầm Tre Hoa Ngữ - Thông báo yêu cầu nâng cấp VIP',
+      buildVipRejectedHtml(params),
+    );
+  }
+
+  async sendVipExpiringReminderEmail(params: {
+    to: string;
+    fullName: string;
+    expiresAt: Date;
+  }) {
+    await this.sendSafeMail(
+      params.to,
+      'Mầm Tre Hoa Ngữ - Gói VIP của bạn sắp hết hạn',
+      buildVipExpiringReminderHtml(params),
+    );
+  }
+
+  async sendVipExpiredEmail(params: { to: string; fullName: string }) {
+    await this.sendSafeMail(
+      params.to,
+      'Mầm Tre Hoa Ngữ - Gói VIP của bạn đã hết hạn',
+      buildVipExpiredHtml(params),
+    );
   }
 }

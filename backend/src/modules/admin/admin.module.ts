@@ -10,6 +10,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '../auth/entities/user.entity';
 import { Subscription } from '../subscription/entities/subscription.entity';
 import { VipUpgradeRequest } from '../subscription/entities/vip-upgrade-request.entity';
+import { PaymentOrder } from '../payment/entities/payment-order.entity';
 import { AdminAuditLog } from './entities/admin-audit-log.entity';
 import { SystemJobLog } from './entities/system-job-log.entity';
 import { ContactRequest } from '../resources/entities/contact-request.entity';
@@ -36,6 +37,7 @@ import { AuditLogService } from './audit-log.service';
       User, 
       Subscription, 
       VipUpgradeRequest, 
+      PaymentOrder,
       AdminAuditLog,
       SystemJobLog,
       ContactRequest,

@@ -4,11 +4,13 @@ import { Subscription } from './entities/subscription.entity';
 import { DailyPracticeUsage } from './entities/daily-practice-usage.entity';
 import { PracticeLimitSettings } from './entities/practice-limit-settings.entity';
 import { VipUpgradeRequest } from './entities/vip-upgrade-request.entity';
+import { PaymentOrder } from '../payment/entities/payment-order.entity';
 import {
   SubscriptionService,
   DailyUsageService,
   LimitSettingsService,
 } from './subscription.service';
+import { SubscriptionActivationService } from './subscription-activation.service';
 import { VipUpgradeService } from './vip-upgrade-request.service';
 import {
   SubscriptionController,
@@ -19,8 +21,8 @@ import { VipUpgradeController } from './vip-upgrade-request.controller';
 import { AdminSubscriptionController } from './admin-subscription.controller';
 import { AdminSubscriptionService } from './admin-subscription.service';
 import { User } from '../auth/entities/user.entity';
-
 import { AdminModule } from '../admin/admin.module';
+import { MailModule } from '../mail/mail.module';
 
 @Module({
   imports: [
@@ -29,9 +31,11 @@ import { AdminModule } from '../admin/admin.module';
       DailyPracticeUsage,
       PracticeLimitSettings,
       VipUpgradeRequest,
+      PaymentOrder,
       User,
     ]),
     AdminModule,
+    MailModule,
   ],
   controllers: [
     SubscriptionController,
@@ -40,7 +44,19 @@ import { AdminModule } from '../admin/admin.module';
     VipUpgradeController,
     AdminSubscriptionController,
   ],
-  providers: [SubscriptionService, DailyUsageService, LimitSettingsService, VipUpgradeService, AdminSubscriptionService],
-  exports: [SubscriptionService, DailyUsageService, VipUpgradeService],
+  providers: [
+    SubscriptionService,
+    DailyUsageService,
+    LimitSettingsService,
+    SubscriptionActivationService,
+    VipUpgradeService,
+    AdminSubscriptionService,
+  ],
+  exports: [
+    SubscriptionService,
+    DailyUsageService,
+    SubscriptionActivationService,
+    VipUpgradeService,
+  ],
 })
 export class SubscriptionModule {}

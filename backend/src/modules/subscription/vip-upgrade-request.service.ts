@@ -17,7 +17,15 @@ export class VipUpgradeService {
     return paginatedResult(data, total, page, limit);
   }
   async findById(id: string) { return findOrNotFound(this.repo, id, 'VIP upgrade request'); }
-  async create(dto: DTO.CreateVipUpgradeRequestDto) { return this.repo.save(this.repo.create({ ...dto, requestedAt: new Date() } as any)); }
+  async create(dto: DTO.CreateVipUpgradeRequestDto) {
+    return this.repo.save(
+      this.repo.create({
+        ...dto,
+        amount: dto.amount ?? 0,
+        requestedAt: new Date(),
+      } as any),
+    );
+  }
   async review(id: string, dto: DTO.ReviewVipUpgradeDto, reviewedBy: string) {
     const e = await this.findById(id);
     Object.assign(e, { status: dto.status, note: dto.note ?? e.note, reviewedBy, reviewedAt: new Date() });
